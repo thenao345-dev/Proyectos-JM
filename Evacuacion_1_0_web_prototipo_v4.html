@@ -83,7 +83,7 @@
   </div>
   
   <div class="card wide cycle">
-    <div class="label">TIEMPO DE CICLO — 280 SEGUNDOS (04:40)</div>
+    <div class="label" id="tituloCiclo">TIEMPO DE CICLO — 280 SEGUNDOS (04:40)</div>
     <div class="cycle-time" id="ciclo">00:00</div>
     <button class="primary" onclick="iniciar()">INICIAR</button>
     <button class="secondary" onclick="detener()">DETENER</button>
@@ -117,13 +117,17 @@
         <label>Stock cataforesis</label>
         <input id="inputStock" type="number" value="45">
       </div>
+      <div>
+        <label>Tiempo de ciclo (segundos)</label>
+        <input id="inputCicloSeg" type="number" min="1" step="1" value="280" onchange="cambiarTiempoCiclo()">
+      </div>
     </div>
   </div>
 </div>
 </div>
 
 <script>
-const CICLO_SEG = 280;
+let cicloDuracionSeg = 280;
 const STOCK_CATAFORESIS_BASE = 47;
 const STOCK_TTS_OFFSET = 28;
 const SURFACER_OFFSET = 14;
@@ -158,12 +162,27 @@ function obtenerStock(){
   return Number(document.getElementById('inputStock').value) || 0;
 }
 
+function cambiarTiempoCiclo(){
+  const input = document.getElementById('inputCicloSeg');
+  const nuevoCicloSeg = Number(input.value);
+
+  if(!Number.isInteger(nuevoCicloSeg) || nuevoCicloSeg < 1){
+    input.value = cicloDuracionSeg;
+    return;
+  }
+
+  cicloDuracionSeg = nuevoCicloSeg;
+  document.getElementById('tituloCiclo').textContent =
+    `TIEMPO DE CICLO — ${cicloDuracionSeg} SEGUNDOS (${formato(cicloDuracionSeg)})`;
+  actualizarMetasProduccion();
+}
+
 function obtenerP00Actual(){
   return obtenerP00Inicial() + cabinasSumadasPorCiclo;
 }
 
 function vehiculosCompletosDisponibles(segundos){
-  return Math.max(0, Math.floor(segundos / CICLO_SEG));
+  return Math.max(0, Math.floor(segundos / cicloDuracionSeg));
 }
 
 function calcularDestinoMastic(now){
@@ -207,10 +226,10 @@ function calcularTiempoTrabajoRestante(){
   }
 
   const pendienteCiclo = vehiculosRestantes > 0
-    ? Math.max(0, CICLO_SEG - cicloSeg)
+    ? Math.max(0, cicloDuracionSeg - cicloSeg)
     : 0;
 
-  return vehiculosRestantes * CICLO_SEG + pendienteCiclo;
+  return vehiculosRestantes * cicloDuracionSeg + pendienteCiclo;
 }
 
 function validarLimiteMastic(now){
@@ -394,8 +413,8 @@ function tick(){
     cicloSeg += (ahora - ultimoTick) / 1000;
     ultimoTick = ahora;
 
-    while(cicloSeg >= CICLO_SEG){
-      cicloSeg -= CICLO_SEG;
+    while(cicloSeg >= cicloDuracionSeg){
+      cicloSeg -= cicloDuracionSeg;
       cabinasSumadasPorCiclo++;
 
       document.getElementById('estado').textContent =
